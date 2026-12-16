@@ -18,3 +18,15 @@
 -keep class dev.whyoleg.cryptography.** { *; }
 -keep interface dev.whyoleg.cryptography.** { *; }
 -dontwarn dev.whyoleg.cryptography.**
+# Keep Material / AppCompat / Fragment UI classes used by CloudStream plugin openSettings dialogs.
+-keep class com.google.android.material.bottomsheet.** { *; }
+-keep class com.google.android.material.dialog.** { *; }
+-keep class com.google.android.material.button.** { *; }
+-keep class com.google.android.material.switchmaterial.** { *; }
+-keep class com.google.android.material.textfield.** { *; }
+-keep class com.google.android.material.chip.** { *; }
+-keep class com.google.android.material.card.** { *; }
+-keep class androidx.fragment.app.** { *; }
+-keep class androidx.appcompat.app.** { *; }
+-keep class androidx.appcompat.widget.** { *; }
+-keep class androidx.recyclerview.widget.** { *; }
