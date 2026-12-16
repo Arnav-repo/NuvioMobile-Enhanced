@@ -294,7 +294,16 @@ actual object CloudStreamRepository {
         }
         persist()
     }
-
+    actual suspend fun openPluginSettings(pluginId: String): Result<Unit> {
+        initialize()
+        val plugin = _uiState.value.plugins.firstOrNull { it.metadata.id.value == pluginId }
+            ?: return Result.failure(IllegalStateException("CloudStream plugin was not found"))
+        if (!plugin.isInstalled || !plugin.verified || !plugin.compatibility.isRunnable) {
+            return Result.failure(IllegalStateException("Install and verify the plugin before opening settings."))
+        }
+        return CloudStreamPlatformRuntime.openSettings(plugin)
+    }
+    
     actual suspend fun getMainPage(
         providerId: String,
         page: Int,
