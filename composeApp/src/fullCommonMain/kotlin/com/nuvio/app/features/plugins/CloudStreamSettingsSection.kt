@@ -57,6 +57,7 @@ import com.nuvio.app.features.cloudstream.AddCloudStreamRepositoryResult
 import com.nuvio.app.features.cloudstream.CloudStreamBulkInstallResult
 import com.nuvio.app.features.cloudstream.CloudStreamInstallResult
 import com.nuvio.app.features.cloudstream.CloudStreamPlatformSupport
+import com.nuvio.app.features.cloudstream.CloudStreamRuntimeKind
 import com.nuvio.app.features.cloudstream.CloudStreamPluginItem
 import com.nuvio.app.features.cloudstream.CloudStreamRepository
 import com.nuvio.app.features.settings.AppLanguage
@@ -370,6 +371,8 @@ private fun CloudStreamPluginCard(
     copy: CloudStreamSettingsCopy,
     onMessage: (String) -> Unit,
 ) {
+     var settingsStatusMessage by remember(plugin.metadata.id.value) { mutableStateOf<String?>(null) }
+    var isOpeningSettings by remember(plugin.metadata.id.value) { mutableStateOf(false) }   
     val scope = rememberCoroutineScope()
     val sourceId = remember(plugin.metadata.id.value) { cloudStreamAddonId(plugin.metadata.id.value) }
     val isPinnedSource = sourceId in pinnedSourceIds
@@ -386,6 +389,33 @@ private fun CloudStreamPluginCard(
                 Text(plugin.metadata.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     plugin.metadata.authors.joinToString().ifBlank { copy.unknownAuthor },
+                                    if (
+                    plugin.isInstalled &&
+                    plugin.verified &&
+                    plugin.compatibility.runtimeKind == CloudStreamRuntimeKind.AndroidDex
+                ) {
+                    NuvioIconActionButton(
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = copy.pluginSettings,
+                        tint = if (isOpeningSettings) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        onClick = {
+                            if (isOpeningSettings) return@NuvioIconActionButton
+                            isOpeningSettings = true
+                            settingsStatusMessage = null
+                            scope.launch {
+                                CloudStreamRepository.openPluginSettings(plugin.metadata.id.value)
+                                    .onFailure { error ->
+                                        settingsStatusMessage = error.message ?: copy.pluginSettingsUnavailable
+                                    }
+                                isOpeningSettings = false
+                            }
+                        },
+                    )
+                }
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -420,6 +450,10 @@ private fun CloudStreamPluginCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+                settingsStatusMessage?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NuvioInfoBadge(text = copy.currentVersion(plugin.metadata.version))
@@ -549,6 +583,10 @@ private class CloudStreamSettingsCopy private constructor(
         if (turkish) "Toplu kurulum tamamlanamadı." else "Bulk install could not be completed."
     val bulkInstalling: String =
         if (turkish) "Toplu kurulum yapılıyor…" else "Bulk install in progress..."
+        val pluginSettings: String =
+        if (turkish) "Eklenti ayarları" else "Plugin settings"
+    val pluginSettingsUnavailable: String =
+        if (turkish) "Bu eklentinin ayarları yok." else "This plugin has no configurable settings."
     val allInstalledAndActive: String =
         if (turkish) "Tümü kurulu ve aktif" else "Everything is installed and active"
     val noPluginsToInstall: String =
