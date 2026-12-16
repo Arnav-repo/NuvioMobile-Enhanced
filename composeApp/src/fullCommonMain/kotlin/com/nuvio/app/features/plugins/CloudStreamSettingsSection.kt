@@ -1,5 +1,3 @@
-import androidx.compose.material.icons.rounded.Tune
-import com.nuvio.app.features.cloudstream.CloudStreamRuntimeKind
 package com.nuvio.app.features.plugins
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
