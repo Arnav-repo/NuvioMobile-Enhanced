@@ -1,4 +1,5 @@
 package com.nuvio.app.features.plugins
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +19,8 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,9 +56,9 @@ import com.nuvio.app.features.cloudstream.AddCloudStreamRepositoryResult
 import com.nuvio.app.features.cloudstream.CloudStreamBulkInstallResult
 import com.nuvio.app.features.cloudstream.CloudStreamInstallResult
 import com.nuvio.app.features.cloudstream.CloudStreamPlatformSupport
-import com.nuvio.app.features.cloudstream.CloudStreamRuntimeKind
 import com.nuvio.app.features.cloudstream.CloudStreamPluginItem
 import com.nuvio.app.features.cloudstream.CloudStreamRepository
+import com.nuvio.app.features.cloudstream.CloudStreamRuntimeKind
 import com.nuvio.app.features.settings.AppLanguage
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.streams.StreamSourcePreferencesRepository
@@ -369,11 +370,11 @@ private fun CloudStreamPluginCard(
     copy: CloudStreamSettingsCopy,
     onMessage: (String) -> Unit,
 ) {
-     var settingsStatusMessage by remember(plugin.metadata.id.value) { mutableStateOf<String?>(null) }
-    var isOpeningSettings by remember(plugin.metadata.id.value) { mutableStateOf(false) }   
     val scope = rememberCoroutineScope()
     val sourceId = remember(plugin.metadata.id.value) { cloudStreamAddonId(plugin.metadata.id.value) }
     val isPinnedSource = sourceId in pinnedSourceIds
+    var settingsStatusMessage by remember(plugin.metadata.id.value) { mutableStateOf<String?>(null) }
+    var isOpeningSettings by remember(plugin.metadata.id.value) { mutableStateOf(false) }
     NuvioSurfaceCard {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
@@ -387,7 +388,12 @@ private fun CloudStreamPluginCard(
                 Text(plugin.metadata.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     plugin.metadata.authors.joinToString().ifBlank { copy.unknownAuthor },
-                                    if (
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (
                     plugin.isInstalled &&
                     plugin.verified &&
                     plugin.compatibility.runtimeKind == CloudStreamRuntimeKind.AndroidDex
@@ -414,11 +420,6 @@ private fun CloudStreamPluginCard(
                         },
                     )
                 }
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
                 NuvioIconActionButton(
                     icon = Icons.Rounded.PushPin,
                     contentDescription = if (isPinnedSource) copy.unpinSource else copy.pinSource,
@@ -448,10 +449,6 @@ private fun CloudStreamPluginCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-                settingsStatusMessage?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NuvioInfoBadge(text = copy.currentVersion(plugin.metadata.version))
@@ -483,6 +480,10 @@ private fun CloudStreamPluginCard(
         plugin.errorMessage?.let {
             Spacer(Modifier.height(6.dp))
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        settingsStatusMessage?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -581,10 +582,6 @@ private class CloudStreamSettingsCopy private constructor(
         if (turkish) "Toplu kurulum tamamlanamadı." else "Bulk install could not be completed."
     val bulkInstalling: String =
         if (turkish) "Toplu kurulum yapılıyor…" else "Bulk install in progress..."
-        val pluginSettings: String =
-        if (turkish) "Eklenti ayarları" else "Plugin settings"
-    val pluginSettingsUnavailable: String =
-        if (turkish) "Bu eklentinin ayarları yok." else "This plugin has no configurable settings."
     val allInstalledAndActive: String =
         if (turkish) "Tümü kurulu ve aktif" else "Everything is installed and active"
     val noPluginsToInstall: String =
@@ -621,6 +618,10 @@ private class CloudStreamSettingsCopy private constructor(
         if (turkish) "Kaynağı sabitle" else "Pin source"
     val unpinSource: String =
         if (turkish) "Kaynak sabitlemesini kaldır" else "Unpin source"
+    val pluginSettings: String =
+        if (turkish) "Eklenti ayarları" else "Plugin settings"
+    val pluginSettingsUnavailable: String =
+        if (turkish) "Bu eklentinin ayarları yok." else "This plugin has no configurable settings."
     val acceptSecurityWarningFailure: String =
         if (turkish) "Üçüncü taraf eklenti güvenlik uyarısını kabul edin." else "Accept the third-party plugin security warning."
     val pluginNotFoundFailure: String =
