@@ -21,6 +21,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Create local.properties
+        run: cp local.properties.example local.properties
+
       - name: Build Full Debug APK
         run: ./gradlew :androidApp:assembleFullDebug --stacktrace
 
