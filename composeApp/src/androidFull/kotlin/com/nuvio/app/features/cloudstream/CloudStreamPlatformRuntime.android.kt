@@ -65,18 +65,43 @@ internal actual object CloudStreamPlatformRuntime {
         appContext = androidContext.applicationContext
         activityReference = (androidContext as? Activity)?.let(::WeakReference)
     }
-
     actual suspend fun provider(plugin: CloudStreamPluginItem): CloudStreamProvider? {
         if (plugin.compatibility.runtimeKind != CloudStreamRuntimeKind.AndroidDex) return null
-        return withContext(Dispatchers.IO) {
-            loadMutex.withLock {
-                synchronized(loadedLock) {
-                    loaded[plugin.metadata.id.value]?.provider
-                        ?: loadPlugin(plugin).also { loaded[plugin.metadata.id.value] = it }.provider
-                }
+        return ensureLoaded(plugin).provider
+    }
+
+    actual suspend fun openSettings(plugin: CloudStreamPluginItem): Result<Unit> {
+        if (plugin.compatibility.runtimeKind != CloudStreamRuntimeKind.AndroidDex) {
+            return Result.failure(UnsupportedOperationException("Settings are only available for Android .cs3 plugins"))
+        }
+        val loadedPlugin = runCatching { ensureLoaded(plugin) }
+            .getOrElse { return Result.failure(it) }
+        val settingsCallback = (loadedPlugin.instance as? Plugin)?.openSettings
+            ?: return Result.failure(IllegalStateException("This plugin does not have configurable settings."))
+
+        return withContext(Dispatchers.Main) {
+            runCatching {
+                val activity = activityReference?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+                    ?: error("Android activity is not available")
+                CommonActivity.setActivityInstance(activity)
+                CloudStreamApp.context = loadedPlugin.context
+                settingsCallback.invoke(activity)
+            }.onFailure { error ->
+                log.e(error) { "Failed to open settings for ${plugin.metadata.internalName}" }
             }
         }
     }
+
+    private suspend fun ensureLoaded(plugin: CloudStreamPluginItem): LoadedPlugin =
+        withContext(Dispatchers.IO) {
+            loadMutex.withLock {
+                synchronized(loadedLock) {
+                    loaded[plugin.metadata.id.value]
+                        ?: loadPlugin(plugin).also { loaded[plugin.metadata.id.value] = it }
+                }
+            }
+        }
+
 
     actual fun unload(pluginId: String) {
         synchronized(loadedLock) { loaded.remove(pluginId) }?.unload()
